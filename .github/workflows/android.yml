@@ -31,6 +31,24 @@ jobs:
       - name: Grant execute permission to the Gradle wrapper
         run: chmod +x gradlew
 
+      - name: Generate persistent signing keystore (one-time)
+        run: |
+          keytool -genkeypair -v -keystore guwenstudy.jks \
+            -alias guwenstudy -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass guwenstudy2026 -keypass guwenstudy2026 \
+            -dname "CN=Allen Huang, OU=GuwenStudy, O=Personal, L=Guangzhou, ST=Guangdong, C=CN"
+          echo "KEYSTORE_B64_BEGIN"
+          base64 -w 0 guwenstudy.jks
+          echo ""
+          echo "KEYSTORE_B64_END"
+
+      - name: Upload signing keystore (one-time)
+        uses: actions/upload-artifact@v4
+        with:
+          name: signing-keystore
+          path: guwenstudy.jks
+          retention-days: 1
+
       - name: Compile Kotlin sources
         run: ./gradlew compileDebugKotlin --no-daemon --console=plain > compile.log 2>&1
 
