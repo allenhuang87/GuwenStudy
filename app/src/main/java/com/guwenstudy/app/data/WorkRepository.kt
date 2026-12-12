@@ -8,7 +8,7 @@ import kotlinx.serialization.json.Json
 import com.guwenstudy.app.model.Work
 
 /**
- * Loads the bundled catalog from assets and keeps favorites in SharedPreferences.
+ * Loads the bundled catalog from assets and keeps all user state in SharedPreferences.
  * Everything is local: the app works fully offline.
  */
 class WorkRepository(private val context: Context) {
@@ -18,6 +18,7 @@ class WorkRepository(private val context: Context) {
         get() = context.getSharedPreferences("guwen_prefs", Context.MODE_PRIVATE)
 
     private var cache: List<Work>? = null
+    private var pinyinCache: Map<String, String>? = null
 
     suspend fun allWorks(): List<Work> = withContext(Dispatchers.IO) {
         cache ?: run {
@@ -25,6 +26,20 @@ class WorkRepository(private val context: Context) {
             val list = json.decodeFromString<List<Work>>(text)
             cache = list
             list
+        }
+    }
+
+    /** Normalized-title -> pinyin map, bundled as a compact asset. */
+    suspend fun pinyinMap(): Map<String, String> = withContext(Dispatchers.IO) {
+        pinyinCache ?: run {
+            try {
+                val text = context.assets.open("data/pinyin.json").bufferedReader().use { it.readText() }
+                val map = json.decodeFromString<Map<String, String>>(text)
+                pinyinCache = map
+                map
+            } catch (e: Exception) {
+                emptyMap()
+            }
         }
     }
 
@@ -68,5 +83,61 @@ class WorkRepository(private val context: Context) {
 
     fun setDarkTheme(enabled: Boolean) {
         prefs.edit().putBoolean("dark_theme", enabled).apply()
+    }
+
+    fun showPinyin(): Boolean = prefs.getBoolean("show_pinyin", false)
+
+    fun setShowPinyin(enabled: Boolean) {
+        prefs.edit().putBoolean("show_pinyin", enabled).apply()
+    }
+
+    // Recitation progress: works the user has marked as memorized.
+    fun memorized(): Set<String> =
+        prefs.getStringSet("memorized", emptySet()) ?: emptySet()
+
+    fun toggleMemorized(id: String) {
+        val current = memorized().toMutableSet()
+        if (!current.add(id)) current.remove(id)
+        prefs.edit().putStringSet("memorized", current).apply()
+    }
+
+    // Custom playlists (诗单): name -> ordered work ids.
+    fun playlists(): Map<String, List<String>> {
+        val raw = prefs.getString("playlists", "") ?: ""
+        if (raw.isBlank()) return emptyMap()
+        return try {
+            json.decodeFromString<Map<String, List<String>>>(raw)
+        } catch (e: Exception) {
+            emptyMap()
+        }
+    }
+
+    fun savePlaylists(playlists: Map<String, List<String>>) {
+        prefs.edit().putString("playlists", json.encodeToString(playlists)).apply()
+    }
+
+    fun addToPlaylist(name: String, workId: String) {
+        val all = playlists().toMutableMap()
+        val list = (all[name] ?: emptyList()).toMutableList()
+        if (!list.contains(workId)) list.add(workId)
+        all[name] = list
+        savePlaylists(all)
+    }
+
+    fun removeFromPlaylist(name: String, workId: String) {
+        val all = playlists().toMutableMap()
+        val list = (all[name] ?: emptyList()).filterNot { it == workId }
+        if (list.isEmpty()) all.remove(name) else all[name] = list
+        savePlaylists(all)
+    }
+
+    // Reading streak / daily check-in for the recite plan.
+    fun checkInDays(): Set<String> =
+        prefs.getStringSet("checkin_days", emptySet()) ?: emptySet()
+
+    fun checkInToday(day: String) {
+        val current = checkInDays().toMutableSet()
+        current.add(day)
+        prefs.edit().putStringSet("checkin_days", current).apply()
     }
 }

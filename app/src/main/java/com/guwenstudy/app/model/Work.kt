@@ -32,4 +32,4 @@ data class Work(
 val CATEGORIES = listOf("毛泽东诗词", "诗经", "楚辞", "唐诗", "宋词", "元曲", "古文", "古诗", "词曲")
 
 /** Dynasty filters, derived from the catalog but kept in a stable order. */
-val DYNASTIES = listOf("先秦", "两汉", "魏晋", "南北朝", "唐", "宋", "元", "明", "清", "现代")
+val DYNASTIES = listOf("先秦", "两汉", "魏晋", "南北朝", "隋", "唐", "五代", "宋", "金", "元", "明", "清", "现代", "未知")
