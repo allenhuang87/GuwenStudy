@@ -8,7 +8,7 @@
 
 - **每日一篇**：每天推荐一首诗文
 - **最近阅读**：快速回到上次读过的作品（本次会话内）
-- **分类浏览**：诗经、楚辞、唐诗、宋词、元曲、古文、古诗、词曲
+- **分类浏览**：毛泽东诗词、诗经、楚辞、唐诗、宋词、元曲、古文、古诗、词曲
 - **全维搜索**：标题、作者、朝代、原文、注释、译文、赏析、作者介绍、标签，并在结果中显示命中片段
 - **组合筛选**：按朝代筛选、仅看收藏
 - **详情学习页**：原文 / 注释 / 译文 / 赏析 / 作者 五个标签页
@@ -20,21 +20,28 @@
 
 ## 内容
 
-共 **1524 篇**精选诗文，每篇均带注释、译文、赏析和作者介绍：
+共 **1611 篇**诗文：
 
 | 分类 | 篇数 |
 |---|---|
+| 毛泽东诗词 | 88 |
 | 唐诗 | 484 |
 | 古诗 | 371 |
 | 诗经 | 305 |
 | 宋词 | 259 |
-| 词曲 | 83 |
+| 词曲 | 82 |
 | 元曲 | 12 |
 | 古文 | 8 |
 | 楚辞 | 2 |
 
-数据文件：`app/src/main/assets/data/catalog.json`（约 4.6 MB）。
-重新生成数据的脚本：`tools/build_catalog.py`，输入为 `chinese-poetry-annotated` 的 `app-data/poems.json` 与 `authors.json`。
+数据文件：`app/src/main/assets/data/catalog.json`（约 4.9 MB）。
+重新生成数据的脚本：`tools/build_catalog.py`（基础目录）和 `tools/add_mao.py`（追加毛泽东诗词）。
+
+### 毛泽东诗词收录说明
+
+- 收录 **88 篇**，来源是开源项目 [chinese-classics](https://github.com/wujinpai/chinese-classics) 的 `近代诗/毛泽东.json`，覆盖面比 1996 年中央文献研究室版《毛泽东诗词集》的 67 首更广，包含正编、副编、题词、联句及部分存疑/戏改作品，首页第一个分类即可进入。
+- 《沁园春·雪》《沁园春·长沙》《卜算子·咏梅》另从古诗文网衍生的开源数据中补充了注释、译文和赏析；其余篇目保留完整原文、作者介绍与标签，未强行编造译注。
+- 如果希望严格只保留权威版 67 首，可调整 `tools/add_mao.py` 的输入篇目后重新生成。
 
 ## 与古文岛的功能对照
 
@@ -84,6 +91,8 @@
 
 ## 数据来源与许可
 
-诗文内容为公有领域古籍。注释、译文、赏析与作者资料来自 MIT 许可项目
-[chinese-poetry-annotated](https://github.com/larkz-hh/chinese-poetry-annotated)，
+诗文内容为公有领域古籍。基础注释、译文、赏析与作者资料来自 MIT 许可项目
+[chinese-poetry-annotated](https://github.com/larkz-hh/chinese-poetry-annotated)；
+毛泽东诗词原文来自 [chinese-classics](https://github.com/wujinpai/chinese-classics)，
+少量补充译注来自 [poems-db](https://github.com/star8ks/poems-db) 与古诗文语料库。
 本项目在 `assets/data/catalog.json` 中仅保留阅读所需的精简字段。
