@@ -21,6 +21,17 @@ class CatalogTest {
     }
 
     @Test
+    fun parses_study_fields() {
+        val raw = """{"id":"x","title":"行宫","author":"元稹","category":"唐诗","tr":["译文"],"nt":["注释"],"ap":["赏析"],"ai":"作者介绍","tg":["唐诗"]}"""
+        val w = json.decodeFromString<Work>(raw)
+        assertEquals(listOf("译文"), w.translation)
+        assertEquals(listOf("注释"), w.notes)
+        assertEquals(listOf("赏析"), w.appreciation)
+        assertEquals("作者介绍", w.authorIntro)
+        assertTrue(w.hasStudyMaterial)
+    }
+
+    @Test
     fun ignores_unknown_fields() {
         val raw = """{"id":"x","title":"a","author":"b","category":"c","extra":123}"""
         val w = json.decodeFromString<Work>(raw)

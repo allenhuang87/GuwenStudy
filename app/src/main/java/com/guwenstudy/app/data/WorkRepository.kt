@@ -34,8 +34,15 @@ class WorkRepository(private val context: Context) {
         return allWorks().filter {
             it.title.contains(q, true) ||
                 it.author.contains(q, true) ||
+                it.dynasty.contains(q, true) ||
+                it.category.contains(q, true) ||
+                it.subtitle.contains(q, true) ||
                 it.fullText.contains(q, true) ||
-                it.category.contains(q, true)
+                it.translation.any { line -> line.contains(q, true) } ||
+                it.notes.any { line -> line.contains(q, true) } ||
+                it.appreciation.any { line -> line.contains(q, true) } ||
+                it.authorIntro.contains(q, true) ||
+                it.tags.any { tag -> tag.contains(q, true) }
         }
     }
 
