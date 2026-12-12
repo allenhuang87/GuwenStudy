@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Favorite
@@ -66,7 +67,7 @@ import com.guwenstudy.app.model.CATEGORIES
 import com.guwenstudy.app.model.DYNASTIES
 import com.guwenstudy.app.model.Work
 
-private enum class Tab { Home, Browse, Favorites, Settings }
+private enum class Tab { Home, Browse, Game, Favorites, Settings }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -128,6 +129,12 @@ fun MainScreen(viewModel: MainViewModel) {
                     label = { Text("浏览") },
                 )
                 NavigationBarItem(
+                    selected = tab == Tab.Game,
+                    onClick = { tab = Tab.Game },
+                    icon = { Icon(Icons.Rounded.AutoAwesome, null) },
+                    label = { Text("飞花令") },
+                )
+                NavigationBarItem(
                     selected = tab == Tab.Favorites,
                     onClick = { tab = Tab.Favorites },
                     icon = { Icon(Icons.Rounded.Favorite, null) },
@@ -158,6 +165,7 @@ fun MainScreen(viewModel: MainViewModel) {
                         onBrowse = { tab = Tab.Browse },
                     )
                     Tab.Browse -> BrowseTab(ui, viewModel, onOpen = ::openWork)
+                    Tab.Game -> GameTab(ui, viewModel, onOpen = ::openWork)
                     Tab.Favorites -> FavoritesTab(ui, viewModel, onOpen = ::openWork)
                     Tab.Settings -> SettingsTab(ui, viewModel)
                 }
@@ -289,6 +297,124 @@ private fun HomeTab(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+private fun GameTab(ui: MainUiState, vm: MainViewModel, onOpen: (Work) -> Unit) {
+    var keyword by remember { mutableStateOf("月") }
+    var revealed by remember { mutableStateOf(false) }
+    var challengeIndex by remember { mutableStateOf(0) }
+    val lines = remember(keyword, ui.works) { vm.feiFeiLingLines(keyword) }
+    // A "challenge" hides the source so users can recall the next line themselves.
+    val challenge = lines.getOrNull(challengeIndex % lines.size.coerceAtLeast(1))
+
+    Column(Modifier.fillMaxSize()) {
+        Text(
+            "飞花令", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = 16.dp, top = 14.dp),
+        )
+        Text(
+            "选一个字，找出所有含这个字的诗句；点「出题」随机抽一句考考自己。",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 16.dp, top = 2.dp, bottom = 8.dp),
+        )
+        OutlinedTextField(
+            value = keyword,
+            onValueChange = { keyword = it; revealed = false; challengeIndex = 0 },
+            label = { Text("关键字，如 月 / 花 / 春") },
+            leadingIcon = { Icon(Icons.Rounded.AutoAwesome, null) },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            singleLine = true,
+        )
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items(FeiFeiLing.SUGGESTED) { word ->
+                FilterChip(
+                    selected = keyword == word,
+                    onClick = { keyword = word; revealed = false; challengeIndex = 0 },
+                    label = { Text(word) },
+                )
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Button(
+                onClick = {
+                    if (lines.isNotEmpty()) {
+                        challengeIndex = (challengeIndex + 1 + (0..23).random()) % lines.size
+                        revealed = false
+                    }
+                },
+                enabled = lines.isNotEmpty(),
+                modifier = Modifier.weight(1f),
+            ) { Text("出一题") }
+            OutlinedButton(
+                onClick = { revealed = !revealed },
+                enabled = lines.isNotEmpty(),
+                modifier = Modifier.weight(1f),
+            ) { Text(if (revealed) "隐藏出处" else "公布出处") }
+        }
+        Text(
+            "含「$keyword」的诗句共 ${lines.size} 句",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+        )
+        if (challenge != null) {
+            Card(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+            ) {
+                Column(Modifier.padding(16.dp)) {
+                    Text("来句含「$keyword」的：", style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer)
+                    Spacer(Modifier.height(6.dp))
+                    HighlightedText(
+                        text = challenge.line,
+                        query = keyword,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        if (revealed) "—— ${challenge.title} · ${challenge.author}" else "—— ？ · ？ （点「公布出处」揭晓）",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    )
+                    TextButton(onClick = {
+                        ui.works.firstOrNull { it.id == challenge.workId }?.let(onOpen)
+                    }) { Text("读原诗") }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            items(lines.take(1000)) { line ->
+                Card(
+                    modifier = Modifier.fillMaxWidth().clickable {
+                        ui.works.firstOrNull { it.id == line.workId }?.let(onOpen)
+                    },
+                    shape = RoundedCornerShape(10.dp),
+                ) {
+                    Column(Modifier.padding(12.dp)) {
+                        HighlightedText(line.line, keyword, style = MaterialTheme.typography.bodyLarge)
+                        Spacer(Modifier.height(2.dp))
+                        Text("—— ${line.title} · ${line.author}", style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
 private fun BrowseTab(ui: MainUiState, vm: MainViewModel, onOpen: (Work) -> Unit) {
     var dynasty by remember { mutableStateOf("全部") }
     var onlyFavorites by remember { mutableStateOf(false) }
@@ -407,12 +533,25 @@ private fun WorkRow(
     Card(modifier = Modifier.fillMaxWidth().clickable { onOpen(work) }, shape = RoundedCornerShape(12.dp)) {
         Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(work.title + if (isMemorized) " ✓" else "", style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Medium)
-                Text("${work.dynasty} · ${work.author} · ${work.category}", style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(snippetFor(work, query), style = MaterialTheme.typography.bodySmall, maxLines = 1,
-                    overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                HighlightedText(
+                    text = work.title + if (isMemorized) " ✓" else "",
+                    query = query,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
+                )
+                HighlightedText(
+                    text = "${work.dynasty} · ${work.author} · ${work.category}",
+                    query = query,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                HighlightedText(
+                    text = snippetFor(work, query),
+                    query = query,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             IconButton(onClick = onToggleFavorite) {
                 Icon(if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, "收藏",
@@ -474,7 +613,7 @@ private fun SettingsTab(ui: MainUiState, vm: MainViewModel) {
         item {
             HorizontalDivider()
             Text("关于", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text("古文学习 v0.4.0", style = MaterialTheme.typography.bodyMedium)
+            Text("古文学习 v0.5.0", style = MaterialTheme.typography.bodyMedium)
             Text("作者：Allen Huang", style = MaterialTheme.typography.bodyMedium)
             Text("全部诗文、注释、译文、赏析与作者介绍内置于应用中，无需联网即可阅读。" +
                 "数据整理自 chinese-poetry-annotated（MIT）、chinese-classics、古诗文衍生开源数据与古文岛。",

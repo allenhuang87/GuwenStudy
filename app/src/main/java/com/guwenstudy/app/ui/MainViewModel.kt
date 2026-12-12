@@ -62,6 +62,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun todayKey(): String =
         SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Calendar.getInstance().time)
 
+    /** 飞花令：找出所有含关键字的诗句（离线计算，数据来自内置目录）。 */
+    fun feiFeiLingLines(keyword: String): List<FeiFeiLine> =
+        FeiFeiLing.lines(keyword, _ui.value.works)
+
     fun onQueryChange(value: String) {
         _ui.value = _ui.value.copy(query = value)
     }
