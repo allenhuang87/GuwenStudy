@@ -613,7 +613,7 @@ private fun SettingsTab(ui: MainUiState, vm: MainViewModel) {
         item {
             HorizontalDivider()
             Text("关于", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text("古文学习 v0.5.0", style = MaterialTheme.typography.bodyMedium)
+            Text("古文学习 v0.5.1", style = MaterialTheme.typography.bodyMedium)
             Text("作者：Allen Huang", style = MaterialTheme.typography.bodyMedium)
             Text("全部诗文、注释、译文、赏析与作者介绍内置于应用中，无需联网即可阅读。" +
                 "数据整理自 chinese-poetry-annotated（MIT）、chinese-classics、古诗文衍生开源数据与古文岛。",

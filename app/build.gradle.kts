@@ -13,15 +13,30 @@ android {
         applicationId = "com.guwenstudy.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
-        versionName = "0.5.0"
+        versionCode = 6
+        versionName = "0.5.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // A fixed keystore checked into the repo makes every debug build share one
+    // signature, so users can install updates without uninstalling first.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("keystore/guwenstudy.jks")
+            storePassword = "guwenstudy2026"
+            keyAlias = "guwenstudy"
+            keyPassword = "guwenstudy2026"
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("debug")
+        }
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

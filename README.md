@@ -91,8 +91,10 @@
 
 1. 打开本仓库的 **Actions** 标签
 2. 选择最近一次成功的 **Build Android APK** 工作流
-3. 在页面底部 **Artifacts** 下载 `GuwenStudy-debug`
-4. 解压得到 `GuwenStudy-debug.apk`，传到手机安装（首次需允许“安装未知来源应用”）
+3. 在页面底部 **Artifacts** 下载 `GuwenStudy-v<版本号>-debug`（如 `GuwenStudy-v0.5.1-debug`）
+4. 解压得到带版本号的 APK（如 `GuwenStudy-v0.5.1-debug.apk`），传到手机安装（首次需允许“安装未知来源应用”）
+
+> **签名固定**：所有版本都用仓库内置的 `app/keystore/guwenstudy.jks` 签名，因此升级安装时**无需先卸载旧版**，可直接覆盖安装。首次从旧的无固定签名版本升级时，仍需卸载一次。
 
 也可以在 Releases 页面下载（如有发布）。
 

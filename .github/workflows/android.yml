@@ -31,24 +31,6 @@ jobs:
       - name: Grant execute permission to the Gradle wrapper
         run: chmod +x gradlew
 
-      - name: Generate persistent signing keystore (one-time)
-        run: |
-          keytool -genkeypair -v -keystore guwenstudy.jks \
-            -alias guwenstudy -keyalg RSA -keysize 2048 -validity 10000 \
-            -storepass guwenstudy2026 -keypass guwenstudy2026 \
-            -dname "CN=Allen Huang, OU=GuwenStudy, O=Personal, L=Guangzhou, ST=Guangdong, C=CN"
-          echo "KEYSTORE_B64_BEGIN"
-          base64 -w 0 guwenstudy.jks
-          echo ""
-          echo "KEYSTORE_B64_END"
-
-      - name: Upload signing keystore (one-time)
-        uses: actions/upload-artifact@v4
-        with:
-          name: signing-keystore
-          path: guwenstudy.jks
-          retention-days: 1
-
       - name: Compile Kotlin sources
         run: ./gradlew compileDebugKotlin --no-daemon --console=plain > compile.log 2>&1
 
@@ -59,6 +41,7 @@ jobs:
         run: ./gradlew assembleDebug --no-daemon --console=plain > build.log 2>&1
 
       - name: Locate the APK
+        id: apk
         run: |
           mkdir -p out
           apk=$(find app/build/outputs -name "*.apk" -type f | head -n 1)
@@ -67,14 +50,18 @@ jobs:
             find app/build/outputs -type f 2>/dev/null | head -n 60
             exit 1
           fi
-          echo "APK: $apk ($(du -h "$apk" | cut -f1))"
-          cp "$apk" out/GuwenStudy-debug.apk
+          version=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts | head -n 1)
+          name="GuwenStudy-v${version}-debug.apk"
+          echo "APK: $apk ($(du -h "$apk" | cut -f1)) -> $name"
+          cp "$apk" "out/$name"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Upload the APK
         uses: actions/upload-artifact@v4
         with:
-          name: GuwenStudy-debug
-          path: out/GuwenStudy-debug.apk
+          name: GuwenStudy-v${{ steps.apk.outputs.version }}-debug
+          path: out/GuwenStudy-v${{ steps.apk.outputs.version }}-debug.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -97,7 +84,7 @@ jobs:
             | sed -E 's#^e: (file://)?([^ ]+\.kt):([0-9]+):([0-9]+) #::error file=\2,line=\3,col=\4::#' \
             | head -n 40 || true
 
-          if ! [ -f out/GuwenStudy-debug.apk ]; then
+          if ! ls out/GuwenStudy-v*-debug.apk >/dev/null 2>&1; then
             echo "::error title=Build failed::The APK was not produced. See the compiler output in the job summary."
           fi
 
