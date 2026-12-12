@@ -308,12 +308,12 @@ private fun GameTab(ui: MainUiState, vm: MainViewModel, onOpen: (Work) -> Unit) 
     Column(Modifier.fillMaxSize()) {
         Text(
             "飞花令", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 16.dp, top = 14.dp),
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp),
         )
         Text(
             "选一个字，找出所有含这个字的诗句；点「出题」随机抽一句考考自己。",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp, top = 2.dp, bottom = 8.dp),
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp),
         )
         OutlinedTextField(
             value = keyword,
